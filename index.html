@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UNDERCOVER : CODE ROUGE - Ultimate WLR Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Sedgwick+Ave+Display&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --red-sang: #ff0000; /* Rouge sang Carti */
+            --black-punk: #000000;
+            --white-punk: #ffffff;
+            --font-punk-main: 'Sedgwick Ave Display', cursive;
+            --font-punk-word: 'Permanent Marker', cursive; /* Pour les mots secrets */
+            --border-chains: 2px solid #555555; /* Effet chaîne de métal */
+        }
+
+        * { 
+            margin: 0; padding: 0; box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent; user-select: none; 
+            font-family: var(--font-punk-main); 
+        }
+
+        body {
+            background-color: var(--black-punk);
+            color: var(--white-punk);
+            height: 100vh;
+            overflow: hidden; /* Empêche le scroll de la page pour le swipe */
+            display: flex;
+            justify-content: center;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="200" height="200" fill="%23ff0000"/><text x="10" y="30" font-family="cursive" font-size="20" fill="%23550000">PUNK</text><text x="100" y="50" font-family="cursive" font-size="20" fill="%23550000">GOTH</text><text x="30" y="80" font-family="cursive" font-size="20" fill="%23550000">ROCK</text><text x="130" y="100" font-family="cursive" font-size="20" fill="%23550000">WLR</text><text x="70" y="130" font-family="cursive" font-size="20" fill="%23550000">OPM</text></svg>');
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* --- ÉCRANS --- */
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 450px;
+            padding: 20px;
+            box-sizing: border-box;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            animation: fadeIn 0.4s ease;
+            position: relative;
+        }
+
+        .active { display: flex; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        /* --- UI ELEMENTS --- */
+        h1.logo {
+            font-size: 2.5rem; letter-spacing: -2px; 
+            margin-top: 20px; color: var(--red-sang); 
+            text-transform: uppercase; 
+            background-image: linear-gradient(180deg, var(--red-sang) 0%, #550000 100%); 
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+            text-shadow: 0 0 15px var(--red-sang);
+        }
+        
+        /* Icône '?' */
+        .rules-icon {
+            position: absolute; top: 20px; right: 20px;
+            font-size: 28px; color: var(--red-sang);
+            cursor: pointer; z-index: 100;
+            background: rgba(0,0,0,0.5); border-radius: 50%; padding: 5px;
+            border: 2px solid var(--red-sang);
+            animation: pulseGlow 1.5s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 5px var(--red-sang); }
+            50% { box-shadow: 0 0 15px var(--red-sang); }
+        }
+
+        .glass-card {
+            background: rgba(20, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 20px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            margin-bottom: 20px;
+            border: 2px solid #550000;
+        }
+
+        input {
+            background: #100000;
+            border: 2px solid #550000;
+            padding: 15px;
+            border-radius: 12px;
+            color: white;
+            width: 100%;
+            box-sizing: border-box;
+            font-size: 16px;
+            margin-bottom: 10px;
+            outline: none;
+        }
+        input:focus { border-color: var(--red-sang); }
+
+        button {
+            background: var(--red-sang);
+            color: white;
+            border: 2px solid #550000;
+            padding: 18px;
+            border-radius: 16px;
+            font-weight: 800;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-bottom: 10px;
+            font-size: 18px;
+            box-shadow: 0 0 15px var(--red-sang);
+        }
+
+        button:active { transform: scale(0.96); box-shadow: none; }
+        button:hover { background: #ff4444; border-color: var(--red-sang); }
+
+        /* --- LISTE JOUEURS --- */
+        #p-list {
+            max-height: 200px;
+            overflow-y: auto;
+            width: 100%;
+            padding-right: 5px;
+        }
+        #p-list::-webkit-scrollbar { width: 5px; }
+        #p-list::-webkit-scrollbar-track { background: #100000; }
+        #p-list::-webkit-scrollbar-thumb { background: #550000; border-radius: 5px; }
+
+        .player-row {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 15px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.8); } 70% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
+
+        .player-avatar { font-size: 24px; margin-right: 15px; }
+
+        /* --- SWIPE REVEAL LOGIC --- */
+        #reveal-screen { padding: 0; justify-content: center; align-items: center; position: relative; }
+
+        .swipe-card {
+            width: 80%;
+            height: 70vh;
+            background: var(--black-punk);
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 -10px 50px rgba(255, 0, 0, 0.3);
+            position: relative;
+            transform-style: preserve-3d; /* Nécessaire pour perspective 3D */
+            transition: transform 0.1s linear; /* Fluide pour le suivi du doigt */
+            touch-action: none;
+            overflow: hidden;
+            border: 2px solid #550000;
+        }
+
+        .swipe-card.animating { transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        .card-face {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            backface-visibility: hidden; /* Cache la face arrière quand tournée */
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 1;
+        }
+
+        .card-back {
+            background-image: repeating-linear-gradient(45deg, #100000, #100000 10px, #000000 10px, #000000 20px);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            /* WLR Cover miniature en bas à droite */
+            background-size: 100% 100%, 30px 30px;
+            background-position: center, calc(100% - 10px) calc(100% - 10px);
+            background-repeat: no-repeat, no-repeat;
+            border: 2px solid #550000;
+        }
+
+        .revealed .card-back { display: none; }
+
+        .secret-content {
+            opacity: 0;
+            transition: opacity 0.3s;
+            text-align: center;
+            padding: 40px 20px;
+            z-index: 2;
+            transform: rotateX(180deg); /* Faire pivoter le contenu pour qu'il ne soit pas à l'envers après la rotation */
+        }
+
+        .revealed .secret-content { opacity: 1; }
+
+        .word-badge {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--white-punk);
+            font-family: var(--font-punk-word);
+            text-shadow: 0 0 20px var(--red-sang);
+            margin: 30px 0;
+            background: rgba(255, 0, 0, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid var(--red-sang);
+        }
+
+        /* Texte "Glisser vers le haut" gothique */
+        .swipe-text {
+            color: #ffcccc; font-size: 14px; opacity: 0.7;
+            text-transform: uppercase; letter-spacing: 1px;
+            position: absolute; top: 20px; width: 100%; text-align: center;
+        }
+        .swipe-text.disappear { opacity: 0; transition: opacity 0.2s; }
+
+        /* --- VOTE GRID --- */
+        .vote-banner {
+            background: rgba(20, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 20px;
+            display: flex; gap: 10px; justify-content: center;
+            border: 2px solid #550000;
+        }
+        .banner-chip {
+            background: var(--red-sang); color: white;
+            padding: 8px; border-radius: 8px; font-weight: bold; font-size: 12px;
+            border: 1px solid #550000;
+        }
+
+        .vote-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            width: 100%;
+            overflow-y: auto;
+        }
+
+        .player-chip {
+            background: var(--black-punk);
+            padding: 20px 10px;
+            border-radius: 16px;
+            text-align: center;
+            font-weight: bold;
+            border: 2px solid #550000;
+            transition: transform 0.1s;
+        }
+        .player-chip:active { transform: scale(0.95); border-color: var(--red-sang); }
+
+        .eliminated {
+            border-color: var(--red-sang);
+            opacity: 0.5;
+            text-decoration: line-through;
+            background: #100000;
+        }
+
+        .role-text { color: var(--red-sang); font-size: 11px; margin-top: 5px; display: none; text-transform: uppercase; }
+        .eliminated .role-text { display: block; }
+
+        /* WLR Miniature on Vote Screen */
+        #wlr-logo-vote {
+            position: absolute; bottom: 20px; left: 20px;
+            width: 30px; height: 30px; opacity: 0.5;
+        }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px); z-index: 1000; display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: 0.3s; padding: 20px;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: rgba(20, 0, 0, 0.9);
+            border-radius: 30px;
+            padding: 30px 20px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            transform: scale(0.9); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 20px 50px rgba(255,0,0,0.5);
+            border: 2px solid var(--red-sang);
+        }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        .modal-actions { display: flex; gap: 10px; margin-top: 25px; flex-direction: column; }
+        
+        .role-desc {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .role-desc strong { color: var(--red-sang); font-size: 1.1em; }
+        .rule-item {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+        }
+        .rule-icon { font-size: 18px; color: var(--red-sang); }
+    </style>
+</head>
+<body>
+
+    <div id="setup-screen" class="screen active">
+        <div class="rules-icon" onclick="toggleRulesModal()">?</div>
+        <h1 class="logo">CODE ROUGE</h1>
+        <div class="glass-card">
+            <input type="text" id="p-name" placeholder="Nom du joueur punk...">
+            <button onclick="addP()" style="background: #333; color: white; font-size: 12px; padding: 10px;">+ Ajouter</button>
+            <div id="p-list"></div>
+        </div>
+        <div class="glass-card" style="display:flex; gap:10px;">
+            <div style="flex:1"><label>Undercovers</label><input type="number" id="n-und" value="1"></div>
+            <div style="flex:1"><label>Mr White</label><input type="number" id="n-wh" value="0"></div>
+        </div>
+        <button onclick="start()">Lancer la partie</button>
+    </div>
+
+    <div id="pass-screen" class="screen" style="justify-content: center;">
+        <p style="text-transform: uppercase; color: var(--red-sang); font-weight: bold;">À toi...</p>
+        <h2 id="current-player-name" style="font-size: 3rem; margin: 10px 0;">...</h2>
+        <div style="text-align: center; opacity: 0.6; margin-bottom: 40px;">
+            <p>Donnez le téléphone à cette personne.</p>
+            <p>Puis touchez l'écran.</p>
+        </div>
+        <button onclick="goReveal()" style="margin-top: 40px; border-radius: 100px;">Je suis prêt</button>
+    </div>
+
+    <div id="reveal-screen" class="screen">
+        <div class="swipe-text disappear" id="swipe-instruction">
+            👆 Glisse vers le haut 👆<br>pour révéler ton mot
+        </div>
+        
+        <div class="swipe-card" id="swipe-card">
+            <div class="card-face card-back" style="pointer-events: none;">
+                <div style="font-size: 100px; filter: grayscale(1); opacity: 0.1;">❓</div>
+            </div>
+            
+            <div class="card-face secret-content">
+                <p>Ton mot secret est :</p>
+                <div class="word-badge" id="secret-word">...</div>
+                <p style="opacity:0.6; margin-bottom: 40px;">Mémorise-le et cache l'écran.</p>
+                <button onclick="next()" style="border-radius: 100px; background: white; color: black; border-color: black;">J'ai compris</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="vote-screen" class="screen">
+        <h2 style="font-size: 1.5rem; color: white; margin-bottom: 20px;">Temp de vote punk</h2>
+        <div class="vote-banner" style="position: relative;">
+            <div class="banner-chip">🕵️‍♂️ <span id="und-count">0</span></div>
+            <div class="banner-chip">👻 <span id="mw-count">0</span></div>
+        </div>
+        <p id="starter-info" style="color: white; font-size: 14px; text-align: center; margin-bottom: 10px; font-weight: bold;">Ordre...</p>
+        <div class="vote-grid" id="grid"></div>
+        <button onclick="location.reload()" style="background: none; border: 1px solid white; color: white; margin-top: 40px; border-radius: 100px;">Quitter la partie</button>
+    </div>
+
+    <div id="rules-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2 style="color: var(--red-sang); font-size: 2rem; margin-bottom: 20px;">CODE ROUGE : RÈGLES</h2>
+            
+            <div class="role-desc">
+                <strong>[CIVILS]</strong><br>Vous recevez tous le même mot secret. Tirez profit de vos indices pour démasquer les intrus.
+            </div>
+            
+            <div class="role-desc">
+                <strong>[UNDERCOVER]</strong><br>Vous recevez un mot différent mais similaire. Bluffez pour vous fondre dans la masse.
+            </div>
+            
+            <div class="role-desc">
+                <strong>[MR. WHITE]</strong><br>Vous ne recevez aucun mot. Vous êtes invisible. Si vous gagnez, vous devez deviner le mot des Civils.
+            </div>
+            
+            <div class="rules-list" style="margin-top: 20px; text-align: left;">
+                <p style="font-weight: bold; margin-bottom: 10px;">DÉROULEMENT DU JEU :</p>
+                <div class="rule-item"><span class="rule-icon">💀</span><p>Chacun donne un mot indice à tour de rôle.</p></div>
+                <div class="rule-item"><span class="rule-icon">💀</span><p>Suivez l'ordre de parole.</p></div>
+                <div class="rule-item"><span class="rule-icon">💀</span><p>Identifiez les Undercover & Mr. White.</p></div>
+                <div class="rule-item"><span class="rule-icon">💀</span><p>Un Undercover éliminé = un Mr. White à découvert.</p></div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="modal-btn" onclick="toggleRulesModal()" style="border-radius: 100px; background: white; color: black;">OK, PUNK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let players = [];
+        let roles = [];
+        let currentIdx = 0;
+        let globalCivilWord = "";
+        
+        const avGoth = ['🎸','💀','🔥','🏴‍☠️','🦇','🩸','🐺','🕷️','🤘','👹'];
+
+        const rawPairs = [
+            "Chien|Loup", "Avion|Hélicoptère", "Forêt|Jungle", "Pizza|Burger", "Mer|Océan", "Lune|Soleil", "Miroir|Vitre", 
+            "Coussin|Oreiller", "Savon|Shampoing", "Chocolat|Nutella", "Montagne|Colline", "Vélo|Moto", "Livre|Magazine", 
+            "Crayon|Stylo", "Guitare|Piano", "Paris|Londres", "iPhone|Samsung", "Youtube|Netflix", "Coca|Pepsi", 
+            "Tennis|Ping-pong", "Bière|Vin", "Café|Thé", "Or|Argent", "Neige|Glace", "Feu|Fumée", "Pomme|Poire", 
+            "Voiture|Camion", "Désert|Savane", "Rivière|Fleuve", "Pompier|Policier", "Serpent|Lézard", "Fraise|Framboise", 
+            "Ninja|Samouraï", "Pirate|Corsaire", "Zombie|Vampire", "Alien|Extraterrestre", "Robot|Cyborg", "Ange|Démon", 
+            "WLR|Carti", "Baguette|Croissant", "Raclette|Fondue", "TikTok|Instagram", "Terre|Mars", "Marvel|DC", 
+            "Nike|Adidas", "Batman|Spider-Man", "Pikachu|Dracaufeu"
+        ];
+        const pairs = rawPairs.map(p => p.split('|'));
+
+        // Miniature WLR Cover Base64 (Une version cartoon très simplifiée pour la démo)
+        const wlrBase64 = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23ff0000'/><rect x='10' y='10' width='80' height='80' fill='%23ffffff' rx='5'/><circle cx='50' cy='40' r='10' fill='%23000000'/><rect x='40' y='60' width='20' height='15' fill='%23000000' rx='3'/><path d='M30,85 Q50,65 70,85' stroke='%23550000' stroke-width='4' fill='none'/><text x='10' y='25' font-family='Arial' font-size='12' fill='%23ff0000' font-weight='bold'>WLR</text></svg>";
+
+        function addP() {
+            const input = document.getElementById('p-name');
+            const n = input.value.trim();
+            if(n && players.length < 10) {
+                players.push({ name: n, avatar: avGoth[players.length % avGoth.length] });
+                input.value = '';
+                renderList();
+            } else if (players.length >= 10) {
+                alert("Maximum 10 punks !");
+            }
+        }
+
+        function renderList() {
+            document.getElementById('p-list').innerHTML = players.map((p, i) => `
+                <div class="player-row" style="animation-delay: ${i * 0.05}s">
+                    <span class="player-avatar">${p.avatar}</span>
+                    <span style="font-weight:900; font-size: 1.1rem;">${p.name}</span>
+                    <span onclick="removeP(${i})" style="color:var(--red-sang); cursor:pointer; margin-left: auto;">✕</span>
+                </div>
+            `).join('');
+        }
+        
+        function removeP(i) {
+            players.splice(i, 1);
+            renderList();
+        }
+
+        function start() {
+            if(players.length < 3) return alert("Au moins 3 punks !");
+            const nU = parseInt(document.getElementById('n-und').value);
+            const nWh = parseInt(document.getElementById('n-wh').value);
+            
+            const p = pairs[Math.floor(Math.random()*pairs.length)];
+            const rev = Math.random() > 0.5;
+            const cW = rev ? p[0] : p[1];
+            const uW = rev ? p[1] : p[0];
+            globalCivilWord = cW;
+
+            let r = [];
+            for(let i=0; i<nU; i++) r.push({t: 'Undercover', w: uW});
+            for(let i=0; i<nWh; i++) r.push({t: 'Mr. White', w: '??? (TU ES MR. WHITE)'});
+            while(r.length < players.length) r.push({t: 'Civil', w: cW});
+            
+            r = r.sort(() => Math.random() - 0.5);
+            roles = players.map((name, i) => ({...name, ...r[i], elim: false}));
+            
+            currentIdx = 0;
+            showPass();
+        }
+
+        function showPass() {
+            document.getElementById('current-player-name').innerText = roles[currentIdx].name;
+            showS('pass-screen');
+        }
+
+        function goReveal() {
+            const p = roles[currentIdx];
+            document.getElementById('secret-word').innerText = p.w;
+            document.getElementById('swipe-card').classList.remove('revealed');
+            
+            // Appliquer l'arrière-plan de la carte WLR
+            document.getElementById('swipe-card').style.backgroundImage = `repeating-linear-gradient(45deg, #100000, #100000 10px, #000000 10px, #000000 20px), url('${wlrBase64}')`;
+            
+            showS('reveal-screen');
+            // Afficher le texte de swipe
+            document.getElementById('swipe-instruction').classList.remove('disappear');
+        }
+
+        function next() {
+            currentIdx++;
+            if(currentIdx < roles.length) showPass();
+            else showVote();
+        }
+
+        function showVote() {
+            const alive = roles.filter(r => !r.elim);
+            document.getElementById('und-count').innerText = alive.filter(r => r.t === 'Undercover').length;
+            document.getElementById('mw-count').innerText = alive.filter(r => r.t === 'Mr. White').length;
+
+            if(alive.length === roles.length) {
+                const starter = alive[Math.floor(Math.random()*alive.length)].name;
+                document.getElementById('starter-info').innerText = `ORDRE DE PAROLE : ${starter.toUpperCase()} COMMENCE !`;
+            } else {
+                document.getElementById('starter-info').innerText = `Qui a l'air suspect ?`;
+            }
+
+            const g = document.getElementById('grid');
+            g.innerHTML = roles.map((p, i) => `
+                <div class="player-chip ${p.elim?'eliminated':''}" onclick="elim(${i})">
+                    ${p.avatar}
+                    <div style="font-size: 1.1rem; color: white;">${p.name}</div>
+                    <div class="role-text">${p.t}</div>
+                </div>
+            `).join('');
+            
+            showS('vote-screen');
+        }
+
+        function elim(i) {
+            if(roles[i].elim) return;
+            if(confirm(`Éliminer ${roles[i].name} ?`)) {
+                roles[i].elim = true;
+                alert(`C'était un ${roles[i].t.toUpperCase()} !`);
+                showVote();
+                checkWinCondition();
+            }
+        }
+
+        function checkWinCondition() {
+            const alive = roles.filter(r => !r.elim);
+            const civilsAlive = alive.filter(r => r.t === 'Civil').length;
+            const badGuysAlive = alive.filter(r => r.t !== 'Civil').length;
+            
+            if (badGuysAlive === 0) {
+                alert("🎉 VICTOIRE DES CIVILS !");
+                location.reload();
+            } else if (civilsAlive <= badGuysAlive) {
+                alert("💀 LES INTRUS GAGNENT !");
+                location.reload();
+            }
+        }
+
+        function showS(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function toggleRulesModal() {
+            document.getElementById('rules-modal').classList.toggle('active');
+        }
+
+        // --- GESTION DU SWIPE AMÉLIORÉE (Perspective 3D) ---
+        const card = document.getElementById('swipe-card');
+        const instruction = document.getElementById('swipe-instruction');
+        let startY = 0;
+        let isRevealed = false;
+
+        card.addEventListener('touchstart', e => {
+            startY = e.touches[0].clientY;
+            card.classList.remove('animating');
+            if(!isRevealed) {
+                instruction.classList.add('disappear'); // Cacher le texte gothique au début du mouvement
+            }
+        });
+
+        card.addEventListener('touchmove', e => {
+            if (isRevealed) return; // Empêche de swipe après la révélation
+            const deltaY = e.touches[0].clientY - startY;
+            if (deltaY < 0) { // Glissement vers le haut
+                // Appliquer la rotationX 3D de manière fluide, limitée à 180deg
+                const rotatePercent = Math.min(180, (Math.abs(deltaY) / window.innerHeight) * 180 * 2); // Multiplié par 2 pour plus de réactivité
+                card.style.transform = `rotateX(${rotatePercent}deg)`;
+            }
+        });
+
+        card.addEventListener('touchend', e => {
+            if (isRevealed) return;
+            card.classList.add('animating');
+            const endY = e.changedTouches[0].clientY;
+            
+            if (startY - endY > window.innerHeight * 0.3) { // Seuil de 30% pour valider
+                card.style.transform = 'rotateX(180deg)';
+                card.classList.add('revealed');
+                isRevealed = true;
+                instruction.classList.add('disappear');
+            } else {
+                card.style.transform = 'rotateX(0deg)'; // Reset
+                if(!isRevealed) {
+                    instruction.classList.remove('disappear'); // Réafficher si annulé
+                }
+            }
+        });
+
+        // Reset state when next is clicked
+        const originalNext = next;
+        next = function() {
+            isRevealed = false;
+            originalNext();
+        };
+
+    </script>
+</body>
+</html>
